@@ -4,6 +4,33 @@
    ===================================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
+  /* ---------- Team card interactions ---------- */
+  const teamCards = document.querySelectorAll(".team-card");
+
+  teamCards.forEach((card) => {
+    const toggleCard = () => {
+      const isFlipped = card.classList.toggle("is-flipped");
+      card.setAttribute("aria-pressed", String(isFlipped));
+    };
+
+    card.addEventListener("click", toggleCard);
+    card.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        toggleCard();
+      }
+    });
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      teamCards.forEach((card) => {
+        card.classList.remove("is-flipped");
+        card.setAttribute("aria-pressed", "false");
+      });
+    }
+  });
+
   /* ---------- Current year in footer ---------- */
   const yearEl = document.getElementById("year");
   if (yearEl) yearEl.textContent = new Date().getFullYear();
@@ -59,7 +86,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   /* ---------- Countdown Timer ---------- */
-  const targetDate = new Date("2026-11-26T09:00:00").getTime();
+  const targetDate = new Date("2027-01-14T09:00:00").getTime();
   const daysEl = document.getElementById("days");
   const hoursEl = document.getElementById("hours");
   const minutesEl = document.getElementById("minutes");
@@ -176,6 +203,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const carousel = track.closest(".carousel");
     let currentIndex = 0;
     let autoTimer;
+    let touchStartX = 0;
 
     slides.forEach((_, i) => {
       slides[i].classList.toggle("active", i === 0);
@@ -205,10 +233,33 @@ document.addEventListener("DOMContentLoaded", () => {
       startAuto();
     };
 
+    carousel.setAttribute("tabindex", "0");
+    carousel.setAttribute("aria-label", "Car design image carousel");
+
     nextBtn.addEventListener("click", () => {
       nextSlide();
       resetAuto();
     });
+    carousel.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight") {
+        nextSlide();
+        resetAuto();
+      } else if (event.key === "ArrowLeft") {
+        prevSlide();
+        resetAuto();
+      }
+    });
+    carousel.addEventListener("touchstart", (event) => {
+      touchStartX = event.changedTouches[0].clientX;
+      clearInterval(autoTimer);
+    }, { passive: true });
+    carousel.addEventListener("touchend", (event) => {
+      const distance = event.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(distance) > 45) {
+        distance < 0 ? nextSlide() : prevSlide();
+      }
+      resetAuto();
+    }, { passive: true });
     prevBtn.addEventListener("click", () => {
       prevSlide();
       resetAuto();
@@ -227,8 +278,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.querySelectorAll(".slide-img").forEach((img) => {
     img.addEventListener("click", () => {
-      lightboxContent.textContent = img.textContent;
-      lightboxContent.style.background = img.style.background;
+      const sourceImage = img.querySelector("img");
+      lightboxContent.replaceChildren();
+      if (sourceImage) {
+        const enlargedImage = sourceImage.cloneNode();
+        enlargedImage.removeAttribute("width");
+        enlargedImage.removeAttribute("height");
+        enlargedImage.alt = sourceImage.alt;
+        lightboxContent.appendChild(enlargedImage);
+      } else {
+        lightboxContent.textContent = img.textContent;
+      }
+      lightboxContent.style.background = "rgba(10,10,10,0.96)";
       lightbox.hidden = false;
       document.body.style.overflow = "hidden";
     });

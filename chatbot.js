@@ -19,14 +19,15 @@
     teamName: "Phoenix Racers",
     mission:
       "Our team combines creativity, engineering, teamwork and innovation to compete in STEM Racing.",
-    competitionDate: "18 November 2026",
+    competitionDate: "14 January 2027",
     pages: ["Home", "Car Design", "Team", "Sponsors", "Contact"],
     members: [
       { name: "Ryan Hirekerur", role: "Team Manager", desc: "Coordinates activities and keeps the team organized." },
       { name: "Darsh Askand", role: "Design Engineer", desc: "Creates innovative and aerodynamic car concepts." },
       { name: "Rayansh Singh", role: "Manufacturing Engineer", desc: "Supports construction and testing of the car." },
-      { name: "Sukrit Nigam", role: "Graphics Designer", desc: "Develops team branding and presentations." },
-      { name: "Pranav Deokar", role: "Sponsorship Manager", desc: "Builds partnerships and sponsor relationships." },
+      { name: "Ramchandra Vuppala", role: "Manufacturing Engineer", desc: "Builds and assembles the car with precision and attention to performance." },
+      { name: "Aryan Bidnur", role: "Sponsorship Manager", desc: "Develops sponsor relationships and communicates partnership opportunities." },
+      { name: "Pranav Deokar", role: "Resource Manager", desc: "Coordinates supplies, tools, and resources needed for the team to perform." },
       { name: "Varad Kodre", role: "Marketing Manager", desc: "Promotes the team and manages communications." },
     ],
   };
@@ -107,7 +108,7 @@
         const list = phoenix.members
           .map((m) => `• <strong>${m.name}</strong> — ${m.role}`)
           .join("<br>");
-        return `Meet our six-member team:<br>${list}<br><br>Scrolling you to the Team section! 👇`;
+        return `Meet our seven-member team:<br>${list}<br><br>Scrolling you to the Team section! 👇`;
       },
       suggestions: ["Who is the team manager?", "Who is the design engineer?"],
     },
@@ -386,6 +387,44 @@
     return bestScore >= 1 ? best : null;
   }
 
+  function findMemberMention(normInput) {
+    const inputTokens = normInput.split(" ").filter(Boolean);
+
+    return phoenix.members.find((member) => {
+      const name = normalize(member.name);
+      const nameTokens = name.split(" ").filter(Boolean);
+
+      if (normInput.includes(name)) return true;
+
+      return nameTokens.some((nameToken) => {
+        if (nameToken.length < 4) return false;
+        return inputTokens.some((inputToken) =>
+          inputToken === nameToken ||
+          (Math.abs(inputToken.length - nameToken.length) <= 2 &&
+            levenshtein(inputToken, nameToken) <= 2)
+        );
+      });
+    });
+  }
+
+  function answerMemberQuestion(userText) {
+    const normInput = normalize(userText);
+    const member = findMemberMention(normInput);
+    if (!member) return null;
+
+    const asksRole =
+      normInput.includes("role") ||
+      normInput.includes("position") ||
+      normInput.includes("job") ||
+      normInput.includes("do ");
+
+    if (asksRole) {
+      return `<strong>${member.name}</strong> is the <strong>${member.role}</strong>. ${member.desc}`;
+    }
+
+    return `<strong>${member.name}</strong> is our <strong>${member.role}</strong>. ${member.desc}`;
+  }
+
   const resolveAnswer = (intent) =>
     typeof intent.answer === "function" ? intent.answer() : intent.answer;
 
@@ -551,6 +590,12 @@
 
   function handleUserInput(text) {
     addMessage(text, "user");
+    const memberAnswer = answerMemberQuestion(text);
+    if (memberAnswer) {
+      botSay(memberAnswer, ["Meet the Team", "Tell me about Phoenix Racers"]);
+      return;
+    }
+
     const intent = findBestIntent(text);
     if (intent) {
       botSay(resolveAnswer(intent), intent.suggestions, intent.nav);
