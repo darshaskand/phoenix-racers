@@ -171,27 +171,37 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   /* ---------- Scroll reveal + counter trigger ---------- */
-  const revealObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("visible");
-          // Trigger counters when the stats section appears
-          entry.target
-            .querySelectorAll(".stat-number[data-count]")
-            .forEach((el) => {
-              if (!el.dataset.done) {
-                animateCount(el);
-                el.dataset.done = "true";
-              }
-            });
-          revealObserver.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.15 }
-  );
-  document.querySelectorAll(".reveal").forEach((el) => revealObserver.observe(el));
+  if (typeof window.IntersectionObserver === "function") {
+    const revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+            entry.target
+              .querySelectorAll(".stat-number[data-count]")
+              .forEach((el) => {
+                if (!el.dataset.done) {
+                  animateCount(el);
+                  el.dataset.done = "true";
+                }
+              });
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.15 }
+    );
+    document.querySelectorAll(".reveal").forEach((el) => revealObserver.observe(el));
+    document.documentElement.classList.add("reveal-ready");
+  } else {
+    document.querySelectorAll(".reveal").forEach((el) => el.classList.add("visible"));
+    statNumbers.forEach((el) => {
+      if (!el.dataset.done) {
+        animateCount(el);
+        el.dataset.done = "true";
+      }
+    });
+  }
 
   /* ---------- Car Design Carousel ---------- */
   const initializeCarousel = (trackId, prevId, nextId, dotsId) => {
